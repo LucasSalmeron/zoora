@@ -9,6 +9,51 @@
  */
 {
   "sections": {
+    "navidad_banner": {
+      "type": "zoora-navidad-banner",
+      "blocks": {
+        "btn_60": {
+          "type": "button",
+          "settings": {
+            "label": "Hasta $60.000",
+            "link": "#regalos-1"
+          }
+        },
+        "btn_120": {
+          "type": "button",
+          "settings": {
+            "label": "Hasta $120.000",
+            "link": "#regalos-2"
+          }
+        },
+        "btn_mas_120": {
+          "type": "button",
+          "settings": {
+            "label": "Más de $120.000",
+            "link": "#regalos-3"
+          }
+        }
+      },
+      "block_order": [
+        "btn_60",
+        "btn_120",
+        "btn_mas_120"
+      ],
+      "settings": {
+        "eyebrow": "Especial Navidad",
+        "heading": "Regalos de Navidad",
+        "heading_size": "h0",
+        "text": "<p>Elegí tu presupuesto y encontrá el regalo ideal.</p>",
+        "note": "",
+        "background": "#9e1b24",
+        "text_color": "#fdf6ec",
+        "accent_color": "#f2c46d",
+        "button_background": "#fdf6ec",
+        "button_text": "#9e1b24",
+        "padding_top": 64,
+        "padding_bottom": 64
+      }
+    },
     "slideshow": {
       "type": "slideshow",
       "blocks": {
@@ -195,6 +240,65 @@
         "items_per_row": 6,
         "items_per_row_mobile": 2,
         "icon_size": 13,
+        "padding_top": 36,
+        "padding_bottom": 36
+      }
+    },
+    "navidad_regalos": {
+      "type": "zoora-navidad-regalos",
+      "blocks": {
+        "rango_60": {
+          "type": "rango",
+          "settings": {
+            "prefix": "Hasta",
+            "amount": "$60.000",
+            "price_max": 60000
+          }
+        },
+        "rango_120": {
+          "type": "rango",
+          "settings": {
+            "prefix": "Hasta",
+            "amount": "$120.000",
+            "price_min": 60000,
+            "price_max": 120000
+          }
+        },
+        "rango_mas_120": {
+          "type": "rango",
+          "settings": {
+            "prefix": "Más de",
+            "amount": "$120.000",
+            "price_min": 120000
+          }
+        }
+      },
+      "block_order": [
+        "rango_60",
+        "rango_120",
+        "rango_mas_120"
+      ],
+      "settings": {
+        "eyebrow": "Guía de regalos",
+        "title": "Regalos de Navidad",
+        "heading_size": "h1",
+        "subtitle": "<p>Elegí tu presupuesto y encontrá el regalo ideal.</p>",
+        "collection": "todos-los-productos",
+        "sort": "collection",
+        "hide_sold_out": true,
+        "show_count": true,
+        "products_initial": 10,
+        "more_label": "Ver más regalos",
+        "empty_text": "Muy pronto vas a encontrar regalos en este rango.",
+        "columns_desktop": 5,
+        "columns_mobile": "2",
+        "image_ratio": "square",
+        "show_secondary_image": true,
+        "quick_add": "none",
+        "button_style": "outline",
+        "color_scheme": "scheme-1",
+        "accent_color": "#9e1b24",
+        "accent_text_color": "#fdf6ec",
         "padding_top": 36,
         "padding_bottom": 36
       }
@@ -450,8 +554,10 @@
     }
   },
   "order": [
+    "navidad_banner",
     "slideshow",
     "zoora_categorias_iconos_XRUTPG",
+    "navidad_regalos",
     "featured_4",
     "universos",
     "categorias",

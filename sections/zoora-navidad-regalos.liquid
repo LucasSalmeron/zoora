@@ -1,0 +1,457 @@
+{{ 'component-card.css' | asset_url | stylesheet_tag }}
+{{ 'component-price.css' | asset_url | stylesheet_tag }}
+{{ 'template-collection.css' | asset_url | stylesheet_tag }}
+{{ 'zoora-navidad.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'zoora-navidad.js' | asset_url }}" defer="defer"></script>
+
+{%- unless section.settings.quick_add == 'none' -%}
+  {{ 'quick-add.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
+
+{%- if section.settings.quick_add == 'standard' -%}
+  <script src="{{ 'quick-add.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+{%- style -%}
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
+
+{%- liquid
+  assign source = section.settings.collection
+  if source == blank
+    assign source = collections.all
+  endif
+  assign initial = section.settings.products_initial
+  assign tier_counts = ''
+  assign skip_styles = false
+  assign snowflake = 'icon-snowflake.svg' | inline_asset_content
+-%}
+
+{%- comment -%}
+  Arma cada pestaña recorriendo los productos de la colección y quedándose
+  con los que caen en su rango: precio > «más de» y precio <= «hasta».
+  Se usa el precio más bajo del producto (product.price, en centavos).
+{%- endcomment -%}
+{%- paginate source.products by 250 -%}
+  {%- liquid
+    case section.settings.sort
+      when 'price-ascending'
+        assign gift_products = source.products | sort: 'price'
+      when 'price-descending'
+        assign gift_products = source.products | sort: 'price' | reverse
+      else
+        assign gift_products = source.products
+    endcase
+  -%}
+
+  {%- capture panels -%}
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign has_min = false
+        assign has_max = false
+        assign min_cents = 0
+        assign max_cents = 0
+        if block.settings.price_min != blank
+          assign has_min = true
+          assign min_cents = block.settings.price_min | times: 100
+        endif
+        if block.settings.price_max != blank
+          assign has_max = true
+          assign max_cents = block.settings.price_max | times: 100
+        endif
+        assign tier_count = 0
+      -%}
+
+      {%- capture cards -%}
+        {%- for gift_product in gift_products -%}
+          {%- liquid
+            assign skip = false
+            if gift_product.gift_card?
+              assign skip = true
+            endif
+            if section.settings.hide_sold_out and gift_product.available == false
+              assign skip = true
+            endif
+            if has_min and gift_product.price <= min_cents
+              assign skip = true
+            endif
+            if has_max and gift_product.price > max_cents
+              assign skip = true
+            endif
+          -%}
+          {%- if skip -%}
+            {%- continue -%}
+          {%- endif -%}
+          {%- assign tier_count = tier_count | plus: 1 -%}
+          <li class="grid__item{% if tier_count > initial %} zoora-gifts__item--hidden{% endif %}">
+            {% render 'card-product',
+              card_product: gift_product,
+              media_aspect_ratio: section.settings.image_ratio,
+              image_shape: 'default',
+              lazy_load: true,
+              show_secondary_image: section.settings.show_secondary_image,
+              show_vendor: false,
+              show_rating: false,
+              skip_styles: skip_styles,
+              section_id: section.id,
+              quick_add: section.settings.quick_add,
+              card_button_style: section.settings.button_style
+            %}
+          </li>
+          {%- assign skip_styles = true -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+
+      <div
+        class="zoora-gifts__panel"
+        id="GiftPanel-{{ section.id }}-{{ forloop.index }}"
+        role="tabpanel"
+        aria-labelledby="regalos-{{ forloop.index }}"
+        data-gift-panel
+        {% unless forloop.first %}
+          hidden
+        {% endunless %}
+      >
+        {%- if tier_count > 0 -%}
+          <ul
+            class="grid product-grid contains-card contains-card--product{% if settings.card_style == 'standard' %} contains-card--standard{% endif %} grid--{{ section.settings.columns_desktop }}-col-desktop grid--{{ section.settings.columns_mobile }}-col-tablet-down"
+            role="list"
+          >
+            {{ cards }}
+          </ul>
+          {%- if tier_count > initial -%}
+            <div class="zoora-gifts__more">
+              <button type="button" class="button button--secondary" data-gift-more>
+                {{ section.settings.more_label | escape }}&nbsp;(<span data-gift-remaining>{{ tier_count | minus: initial }}</span>)
+              </button>
+            </div>
+          {%- endif -%}
+        {%- else -%}
+          <p class="zoora-gifts__empty">{{ section.settings.empty_text | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      {%- assign tier_counts = tier_counts | append: tier_count | append: ',' -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+{%- endpaginate -%}
+
+{%- assign tier_counts = tier_counts | split: ',' -%}
+
+<div class="color-{{ section.settings.color_scheme }} isolate gradient">
+  <div class="page-width section-{{ section.id }}-padding">
+    <zoora-gift-guide
+      class="zoora-gifts"
+      id="regalos-navidad"
+      data-step="{{ initial }}"
+      style="--xmas-red: {{ section.settings.accent_color }}; --xmas-red-text: {{ section.settings.accent_text_color }}; --gift-tabs: {{ section.blocks.size | at_least: 1 }};"
+    >
+      <div class="zoora-gifts__header{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="zoora-gifts__eyebrow">
+            {{- snowflake -}}
+            <span>{{ section.settings.eyebrow | escape }}</span>
+            {{- snowflake -}}
+          </p>
+        {%- endif -%}
+        {%- if section.settings.title != blank -%}
+          <h2 class="zoora-gifts__title title inline-richtext {{ section.settings.heading_size }}">
+            {{ section.settings.title }}
+          </h2>
+        {%- endif -%}
+        {%- if section.settings.subtitle != blank -%}
+          <div class="zoora-gifts__subtitle">{{ section.settings.subtitle }}</div>
+        {%- endif -%}
+      </div>
+
+      {%- if section.blocks.size > 0 -%}
+        <div class="zoora-gifts__tabs" role="tablist" aria-label="{{ section.settings.title | strip_html | escape }}">
+          {%- for block in section.blocks -%}
+            {%- assign count = tier_counts[forloop.index0] | plus: 0 -%}
+            <button
+              type="button"
+              class="zoora-gifts__tab"
+              id="regalos-{{ forloop.index }}"
+              role="tab"
+              aria-controls="GiftPanel-{{ section.id }}-{{ forloop.index }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+              {{ block.shopify_attributes }}
+            >
+              {%- if block.settings.prefix != blank -%}
+                <span class="zoora-gifts__tab-prefix">{{ block.settings.prefix | escape }}</span>
+              {%- endif -%}
+              <span class="zoora-gifts__tab-amount">{{ block.settings.amount | escape }}</span>
+              {%- if section.settings.show_count -%}
+                <span class="zoora-gifts__tab-count">
+                  {{- count }}
+                  {% if count == 1 %}regalo{% else %}regalos{% endif -%}
+                </span>
+              {%- endif -%}
+            </button>
+          {%- endfor -%}
+        </div>
+
+        {{ panels }}
+      {%- endif -%}
+    </zoora-gift-guide>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Navidad — Regalos",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 5,
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Texto superior",
+      "default": "Guía de regalos"
+    },
+    {
+      "type": "inline_richtext",
+      "id": "title",
+      "label": "Título",
+      "default": "Regalos de Navidad"
+    },
+    {
+      "type": "select",
+      "id": "heading_size",
+      "label": "Tamaño del título",
+      "options": [
+        { "value": "h2", "label": "Pequeño" },
+        { "value": "h1", "label": "Mediano" },
+        { "value": "h0", "label": "Grande" }
+      ],
+      "default": "h1"
+    },
+    {
+      "type": "richtext",
+      "id": "subtitle",
+      "label": "Subtítulo",
+      "default": "<p>Elegí tu presupuesto y encontrá el regalo ideal.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Productos"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Colección",
+      "info": "De acá salen los productos de cada rango. Vacío = todos los productos de la tienda."
+    },
+    {
+      "type": "select",
+      "id": "sort",
+      "label": "Orden",
+      "options": [
+        { "value": "collection", "label": "El de la colección" },
+        { "value": "price-ascending", "label": "Precio: menor a mayor" },
+        { "value": "price-descending", "label": "Precio: mayor a menor" }
+      ],
+      "default": "collection"
+    },
+    {
+      "type": "checkbox",
+      "id": "hide_sold_out",
+      "label": "Ocultar productos agotados",
+      "info": "Vuelven a aparecer solos cuando haya stock.",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_count",
+      "label": "Mostrar cantidad de regalos en cada pestaña",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "products_initial",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "label": "Productos visibles al inicio",
+      "info": "El resto aparece con el botón «Ver más», de a la misma cantidad.",
+      "default": 10
+    },
+    {
+      "type": "text",
+      "id": "more_label",
+      "label": "Texto del botón «Ver más»",
+      "default": "Ver más regalos"
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "Texto si un rango no tiene productos",
+      "default": "Muy pronto vas a encontrar regalos en este rango."
+    },
+    {
+      "type": "header",
+      "content": "Tarjetas de producto"
+    },
+    {
+      "type": "range",
+      "id": "columns_desktop",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "label": "Columnas (escritorio)",
+      "default": 5
+    },
+    {
+      "type": "select",
+      "id": "columns_mobile",
+      "label": "Columnas (móvil)",
+      "options": [
+        { "value": "1", "label": "1" },
+        { "value": "2", "label": "2" }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "label": "Proporción de imagen",
+      "options": [
+        { "value": "adapt", "label": "Adaptable" },
+        { "value": "portrait", "label": "Vertical" },
+        { "value": "square", "label": "Cuadrado" }
+      ],
+      "default": "square"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_secondary_image",
+      "label": "Segunda imagen al pasar el mouse",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "quick_add",
+      "label": "Botón «Agregar al carrito»",
+      "options": [
+        { "value": "none", "label": "Sin botón" },
+        { "value": "standard", "label": "Mostrar botón" }
+      ],
+      "default": "none"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Estilo del botón",
+      "options": [
+        { "value": "outline", "label": "Contorno" },
+        { "value": "solid", "label": "Sólido" }
+      ],
+      "default": "outline",
+      "info": "Solo aplica cuando el botón está activado"
+    },
+    {
+      "type": "header",
+      "content": "Colores"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Esquema de color",
+      "default": "scheme-1"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Color navideño (pestañas)",
+      "default": "#9e1b24"
+    },
+    {
+      "type": "color",
+      "id": "accent_text_color",
+      "label": "Texto de la pestaña activa",
+      "default": "#fdf6ec"
+    },
+    {
+      "type": "header",
+      "content": "Espaciado"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Espaciado superior",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Espaciado inferior",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "rango",
+      "name": "Rango de precio",
+      "settings": [
+        {
+          "type": "text",
+          "id": "prefix",
+          "label": "Texto chico",
+          "default": "Hasta"
+        },
+        {
+          "type": "text",
+          "id": "amount",
+          "label": "Texto grande",
+          "default": "$60.000"
+        },
+        {
+          "type": "number",
+          "id": "price_min",
+          "label": "Precio: más de ($)",
+          "info": "Sin puntos. Vacío = sin mínimo."
+        },
+        {
+          "type": "number",
+          "id": "price_max",
+          "label": "Precio: hasta ($, inclusive)",
+          "info": "Sin puntos. Vacío = sin máximo."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Navidad — Regalos",
+      "blocks": [
+        { "type": "rango", "settings": { "prefix": "Hasta", "amount": "$60.000", "price_max": 60000 } },
+        { "type": "rango", "settings": { "prefix": "Hasta", "amount": "$120.000", "price_min": 60000, "price_max": 120000 } },
+        { "type": "rango", "settings": { "prefix": "Más de", "amount": "$120.000", "price_min": 120000 } }
+      ]
+    }
+  ]
+}
+{% endschema %}
